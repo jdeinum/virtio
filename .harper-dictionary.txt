@@ -1,4 +1,5 @@
 IOMMU
+ioeventfd
 multiqueue
 u16
 virtio

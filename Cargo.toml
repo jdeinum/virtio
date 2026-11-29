@@ -1,9 +1,16 @@
 [workspace]
 resolver = "3"
 members = ["virtqueue", "harness"]
+default-members = ["harness"]
 
 [workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+authors = ["Jacob Deinum"]
+repository = "https://github.com/jdeinum/virtio"
 license = "MIT"
+
 
 # Aggressive lints so my code is less bad 
 [workspace.lints.clippy]

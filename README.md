@@ -17,3 +17,13 @@ to write enough of a virtqueue according to the
 that I feel convertable converting the existing rustvmm implementation to use
 [loom](https://docs.rs/loom/latest/loom/) primitives to check for concurrency
 issues. Once this is done, I'll write a full DST harness for the rustvmm virtio.
+
+## Harness
+
+The harness, or more specifically the scheduler, needs to be able to take
+control at each synchronization point and pick a different thread to run. I want
+to design it in a way similar to how loom does it, where we just replace the
+synchronization primitives with our own versions. The design for our scheduler
+takes inspiration from [CHESS](https://dl.acm.org/doi/10.5555/1855741.1855760).
+It's implemented in userspace, it yields before synchronization instructions,
+and it chooses the next thread to make progress.
