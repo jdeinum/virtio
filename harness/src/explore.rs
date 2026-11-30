@@ -45,6 +45,7 @@ pub fn enumerate_random_walk<Dr: Task, Dv: Task>(
     let mut index: HashMap<Simulation<Dr, Dv>, usize> = HashMap::new();
     let mut queue = VecDeque::new();
 
+    // returns the index of the state, or inserts a new entry into all lists if it does not exist
     let mut intern = |world: Simulation<Dr, Dv>,
                       graph: &mut StateGraph<Dr, Dv>,
                       queue: &mut VecDeque<usize>|
@@ -55,6 +56,8 @@ pub fn enumerate_random_walk<Dr: Task, Dv: Task>(
         if graph.states.len() == max_states {
             return Err(ErrorRepr::TooManyStates { limit: max_states }.into());
         }
+
+        // always put the new state at the end
         let id = graph.states.len();
         graph.status.push(world.status(invariants));
         graph.transitions.push(Vec::new());
@@ -64,31 +67,41 @@ pub fn enumerate_random_walk<Dr: Task, Dv: Task>(
         Ok(id)
     };
 
+    // add our initial state
     intern(initial, &mut graph, &mut queue)?;
 
+    // now we use classic BFS to explore from this point forward
     while let Some(id) = queue.pop_front() {
         if graph.status[id].is_terminal() {
             continue;
         }
 
+        // get the probability of moving to each state
         let enabled = graph.states[id].enabled();
         #[expect(clippy::cast_precision_loss, reason = "there are at most two tasks")]
         let probability = 1.0 / enabled.len() as f64;
 
+        // for each enabled task, move to that state and push it to the back of the queue
         let mut out: Vec<(usize, f64)> = Vec::new();
         for task in enabled {
+            // get the next state
             let target = intern(successor(&graph.states[id], task), &mut graph, &mut queue)?;
+
+            // find the probability of moving to the next state
             match out.iter_mut().find(|(existing, _)| *existing == target) {
                 Some((_, p)) => *p += probability,
                 None => out.push((target, probability)),
             }
         }
+
+        // now that we've explored all neighbors, we can safely set the transition vec
         graph.transitions[id] = out;
     }
 
     Ok(graph)
 }
 
+/// Returns the next state assuming `task` ran
 fn successor<Dr: Task, Dv: Task>(world: &Simulation<Dr, Dv>, task: TaskId) -> Simulation<Dr, Dv> {
     let mut next = world.clone();
     next.step(task);
