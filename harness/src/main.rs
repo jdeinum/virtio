@@ -1,6 +1,6 @@
 use clap::{Args, Parser, Subcommand};
 use harness::{
-    Pct, RandomWalk, SimMem, Simulation,
+    Pct, PctBuilder, RandomWalk, SimMem, Simulation,
     invariant::Invariant,
     model::{Device, Driver, Layout},
 };
@@ -86,8 +86,11 @@ fn main() {
                 Driver::new(layout, common.requests),
                 Device::new(layout, common.requests),
             );
+
+            let pct_builder = PctBuilder::new(common.seed, depth, common.max_steps);
+
             simulation.run(
-                &mut Pct::new(common.seed, depth, common.max_steps),
+                &mut Pct::from(pct_builder),
                 invariants,
                 common.max_steps,
                 common.seed,

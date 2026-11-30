@@ -5,6 +5,7 @@
 
 use crate::model::Task;
 use crate::simulation::{RunStatus, TaskId};
+use rand::seq::{IteratorRandom, SliceRandom};
 use rand::{RngExt, SeedableRng, rngs::ChaCha8Rng};
 
 /// Picks the next task to run
@@ -60,15 +61,15 @@ impl Strategy for Replay {
     }
 }
 
-/// Probabilistic concurreny testing
+/// Probabilistic concurrency testing
 #[derive(Debug)]
-pub struct Pct {
+pub struct PctBuilder {
     rng: ChaCha8Rng,
     depth: usize,
     max_steps: usize,
 }
 
-impl Pct {
+impl PctBuilder {
     pub fn new(seed: u64, depth: usize, max_steps: usize) -> Self {
         Self {
             rng: ChaCha8Rng::seed_from_u64(seed),
@@ -78,10 +79,71 @@ impl Pct {
     }
 }
 
+/// PCT, as in Burckhardt et al. (ASPLOS 2010).
+///
+/// Each task starts with a distinct random priority in `depth..depth + n`, and the highest priority
+/// enabled task always runs. At the `j`-th of the `depth - 1` change points the task about to run
+/// is demoted to `depth - j`, below every initial priority, which gives each depth `depth` bug at
+/// least a `1 / (n * k^(depth - 1))` chance of being hit on a run of `k` steps.
+pub struct Pct {
+    /// The priority of each task, indexed by [`TaskId::index`]. Higher runs first, and no two
+    /// tasks ever share a priority.
+    priorities: [usize; TaskId::COUNT],
+
+    /// The steps at which the task about to run gets demoted, in ascending order
+    change_points: Vec<usize>,
+
+    /// The bug depth being targeted
+    depth: usize,
+}
+
+/// A random permutation of `depth..depth + n`, so every initial priority sits above every
+/// priority a demotion can assign
+fn initial_priorities(rng: &mut ChaCha8Rng, depth: usize) -> [usize; TaskId::COUNT] {
+    let mut priorities = std::array::from_fn(|i| depth + i);
+    priorities.shuffle(rng);
+    priorities
+}
+
+impl From<PctBuilder> for Pct {
+    fn from(mut value: PctBuilder) -> Self {
+        let priorities = initial_priorities(&mut value.rng, value.depth);
+
+        // a depth d bug needs d - 1 ordering constraints, so d - 1 change points. Step 0 is left
+        // out since demoting before anything has run only reshuffles the initial priorities.
+        let mut change_points =
+            (1..value.max_steps).sample(&mut value.rng, value.depth.saturating_sub(1));
+        change_points.sort_unstable();
+
+        Self {
+            priorities,
+            change_points,
+            depth: value.depth,
+        }
+    }
+}
+
+impl Pct {
+    fn highest_priority(&self, enabled: &[TaskId]) -> TaskId {
+        *enabled
+            .iter()
+            .max_by_key(|t| self.priorities[t.index()])
+            .expect("choose called with no enabled tasks")
+    }
+}
+
 impl Strategy for Pct {
-    fn choose(&mut self, _step: usize, _enabled: &[TaskId]) -> TaskId {
-        let _ = (&mut self.rng, self.depth, self.max_steps);
-        todo!("PCT")
+    fn choose(&mut self, step: usize, enabled: &[TaskId]) -> TaskId {
+        let task = self.highest_priority(enabled);
+
+        // at the j-th change point (1 indexed), demote the task that would have run to depth - j
+        // and let whichever task now has the highest priority run instead
+        if let Ok(j) = self.change_points.binary_search(&step) {
+            self.priorities[task.index()] = self.depth - (j + 1);
+            return self.highest_priority(enabled);
+        }
+
+        task
     }
 }
 

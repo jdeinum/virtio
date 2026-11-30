@@ -28,5 +28,5 @@ mod simulation;
 
 pub use error::{Error, ErrorKind, Result};
 pub use memory::SimMem;
-pub use scheduler::{Outcome, Pct, RandomWalk, Replay, Strategy};
+pub use scheduler::{Outcome, Pct, PctBuilder, RandomWalk, Replay, Strategy};
 pub use simulation::{RunStatus, Simulation, TaskId, Violation};

@@ -12,6 +12,7 @@ pub enum TaskId {
 
 impl TaskId {
     pub const ALL: [Self; 2] = [Self::Driver, Self::Device];
+    pub const COUNT: usize = Self::ALL.len();
 
     #[must_use]
     pub const fn other(self) -> Self {
@@ -21,7 +22,7 @@ impl TaskId {
         }
     }
 
-    const fn index(self) -> usize {
+    pub(crate) const fn index(self) -> usize {
         match self {
             Self::Driver => 0,
             Self::Device => 1,
@@ -96,7 +97,7 @@ pub struct Simulation<Dr, Dv> {
     pub device: Dv,
 
     /// Whether each task has a notification waiting, indexed by [`TaskId`]
-    pending: [bool; 2],
+    pending: [bool; TaskId::COUNT],
 
     /// Whether a task has made an out of bounds access. A bool rather than the error, because the
     /// error is not hashable and the address does not change how the (terminal) state behaves.
@@ -109,7 +110,7 @@ impl<Dr: Task, Dv: Task> Simulation<Dr, Dv> {
             mem,
             driver,
             device,
-            pending: [false; 2],
+            pending: [false; TaskId::COUNT],
             faulted: false,
         }
     }
