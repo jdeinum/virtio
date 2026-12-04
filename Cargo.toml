@@ -1,19 +1,22 @@
-[workspace]
-resolver = "3"
-members = ["virtqueue", "harness"]
-default-members = ["harness"]
-
-[workspace.package]
+[package]
+name = "harness"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99.1"
 authors = ["Jacob Deinum"]
 repository = "https://github.com/jdeinum/virtio"
 license = "MIT"
+publish = false
+
+[dependencies]
+anyhow = "1.0.104"
+clap = { version = "4.6.10", features = ["derive"] }
+rand = { version = "0.10.3", features = ["chacha"] }
+thiserror = "2.0.21"
 
 
 # Aggressive lints so my code is less bad 
-[workspace.lints.clippy]
+[lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
