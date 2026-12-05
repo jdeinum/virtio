@@ -351,9 +351,6 @@ fn analyze(target: Target, policy: PolicyChoice, max_depth: usize, max_states: u
     }
     println!("states:          {}", graph.states.len());
     println!("longest run (k): {k}");
-    if let Some(expected) = graph.expected_steps() {
-        println!("expected steps:  {expected:.3}");
-    }
 
     // every distinct terminal outcome, and its exact probability under the policy
     let mut outcomes: BTreeMap<String, Status> = BTreeMap::new();
@@ -363,8 +360,19 @@ fn analyze(target: Target, policy: PolicyChoice, max_depth: usize, max_states: u
             .or_insert_with(|| status.clone());
     }
 
-    println!("\npolicy:");
+    let label = match policy {
+        PolicyChoice::Uniform => policy.name().to_string(),
+        PolicyChoice::Biased { driver } => format!("{}, driver = {driver}", policy.name()),
+        PolicyChoice::Sticky { stay } => format!("{}, stay = {stay}", policy.name()),
+    };
+    println!("\npolicy ({label}):");
     let p_b = graph.absorption_probability(|_, s| bug.exposed_by(s));
+    if let Some(expected) = graph.expected_steps() {
+        println!("  {:<40} {expected:.3}", "expected steps");
+        if p_b > 0.0 {
+            println!("  {:<40} {:.3}", "expected steps per exposure", expected / p_b);
+        }
+    }
     println!("  {:<40} {p_b:.6}", "exposed (p_b)");
     for (label, status) in &outcomes {
         let p = graph.absorption_probability(|_, s| s == status);
