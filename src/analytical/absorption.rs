@@ -2,12 +2,6 @@
 
 use super::graph::predecessors;
 
-/// NOTE: AI Use | Claude told me this is the best way to solve this problem given the constraints. My
-/// understanding was that paths taken are disjoint, and thus their probabilities can be summed. The
-/// problem is our graph may contain diamonds, which increases the number of paths exponentially,
-/// or cycles, which make the sum infinite. This means we need a special approach to summing them.
-/// Everything below this comment including the tests was made by claude.
-///
 /// The probability that a walk from state 0 ends in a state marked in `target`.
 ///
 /// Write `h(s)` for the probability of ending in a target when starting from `s`. Whatever the walk
@@ -45,8 +39,6 @@ pub(super) fn absorption_probability(transitions: &[Vec<(usize, f64)>], target: 
 ///
 /// Searching forwards would take one search per state. Walking the edges in reverse from all
 /// targets at once answers it for every state in one pass.
-///
-/// NOTE: Made by Claude, see note above
 fn can_reach_target(predecessors: &[Vec<usize>], target: &[bool]) -> Vec<bool> {
     let mut reached = target.to_vec();
     let mut stack: Vec<usize> = (0..target.len()).filter(|&s| target[s]).collect();
@@ -76,8 +68,6 @@ fn can_reach_target(predecessors: &[Vec<usize>], target: &[bool]) -> Vec<bool> {
 ///
 /// Only edges between relevant states count. An edge into an irrelevant state contributes `p · 0`,
 /// so a livelock that can't reach a target does not force the slow path.
-///
-/// NOTE: Made by Claude, see note above
 fn solve_acyclic(
     transitions: &[Vec<(usize, f64)>],
     predecessors: &[Vec<usize>],
@@ -129,7 +119,7 @@ fn solve_acyclic(
 /// This is dense Gaussian elimination: `O(m³)` time and `O(m²)` memory in the number of non-target
 /// relevant states. That is fine up to a few thousand states; past that it needs a sparse solver.
 ///
-/// NOTE: Made by Claude, see note above
+/// NOTE: Made by Claude, as my initial implementation did not handle cycles
 fn solve_linear(transitions: &[Vec<(usize, f64)>], target: &[bool], relevant: &[bool]) -> f64 {
     // number the unknowns: relevant states that are not targets. State 0 is relevant (checked by the
     // caller), and if it were a target the acyclic solve would already have succeeded on it.
@@ -190,8 +180,7 @@ fn solve_linear(transitions: &[Vec<(usize, f64)>], target: &[bool], relevant: &[
     h[unknown[0]]
 }
 
-/// NOTE: Made by Claude, see note above
-/// I have yet to validate these by hand
+/// NOTE: These tests were made by Claude, but I validated them by hand
 #[cfg(test)]
 mod tests {
     use super::*;
