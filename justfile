@@ -38,10 +38,6 @@ analyze *args:
 experiment *args:
     {{ harness }} experiment {{ args }}
 
-# statistics for a results directory's validation CSVs, into <dir>/report (no sampling)
-report dir="results/quick":
-    {{ harness }} experiment report {{ dir }}
-
 # the laptop sized suite into results/quick (a couple of minutes); pass --force to rerun steps
 quick *args:
     {{ harness }} experiment suite quick {{ args }}

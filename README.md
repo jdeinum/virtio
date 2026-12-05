@@ -138,7 +138,6 @@ The experiments run over every planted bug and write CSVs:
 | `pct-bound` | exact PCT `p_b` against the bound, for each depth, as `r` (and so `k`) grows |
 | `policies` | exact `p_b` and expected steps across uniform, biased and sticky parameters |
 | `validate` | seeded runs of every strategy until enough failures, next to the exact `p_b` |
-| `report` | statistics for `validate`: Wilson intervals, z scores, a chi square test of runs until failure against the geometric prediction |
 
 Run one and print its CSV:
 
@@ -151,7 +150,6 @@ Or run a whole preset into `results/<preset>/`, with one CSV and a manifest
 
 ```sh
 just quick      # laptop sized, a few minutes, into results/quick
-just report     # statistics for results/quick, into results/quick/report
 just full       # the full campaign, into results/full
 ```
 

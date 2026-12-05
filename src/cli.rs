@@ -91,13 +91,6 @@ enum ExperimentCmd {
         #[arg(long)]
         force: bool,
     },
-
-    /// Compute the statistics for the validation CSVs in a results directory, writing them to
-    /// `<dir>/report/` and printing a summary. Reads only the CSVs; nothing is sampled again.
-    Report {
-        /// A results directory, e.g. `results/quick`
-        dir: PathBuf,
-    },
 }
 
 /// The queue being simulated, and the bug planted in it
@@ -309,13 +302,6 @@ pub fn run() {
                         std::process::exit(1);
                     }
                 }
-                ExperimentCmd::Report { dir } => match experiment::report(&dir) {
-                    Ok(summary) => print!("{summary}"),
-                    Err(e) => {
-                        eprintln!("report failed: {e:#}");
-                        std::process::exit(1);
-                    }
-                },
             }
         }
     }
@@ -370,7 +356,11 @@ fn analyze(target: Target, policy: PolicyChoice, max_depth: usize, max_states: u
     if let Some(expected) = graph.expected_steps() {
         println!("  {:<40} {expected:.3}", "expected steps");
         if p_b > 0.0 {
-            println!("  {:<40} {:.3}", "expected steps per exposure", expected / p_b);
+            println!(
+                "  {:<40} {:.3}",
+                "expected steps per exposure",
+                expected / p_b
+            );
         }
     }
     println!("  {:<40} {p_b:.6}", "exposed (p_b)");

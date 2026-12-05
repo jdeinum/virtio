@@ -6,8 +6,6 @@
 //! must never fail.
 //!
 //! This only records what happened: the exact `p_b`, the counts, and the runs until each failure.
-//! The statistics (intervals, goodness of fit) are computed later from the CSV by
-//! [`fn@super::report`], so they can change without sampling again.
 
 use super::parallel_map;
 use crate::{
@@ -53,12 +51,12 @@ pub struct ValidationRow {
 }
 
 impl ValidationRow {
-    /// The columns of the raw CSV, which [`fn@super::report`] reads back
+    /// The columns of the raw CSV
     pub const HEADER: &'static str =
         "bug,number,queue_size,requests,strategy,param,k,exact,seed,runs,failures,other,gaps";
 
-    /// One CSV line. `exact` is written with full precision so the report sees exactly the value
-    /// the runs were compared against; `gaps` is space separated.
+    /// One CSV line. `exact` is written with full precision so it is exactly the value the runs
+    /// were compared against; `gaps` is space separated.
     pub fn csv(&self) -> String {
         let gaps: Vec<String> = self.gaps.iter().map(u64::to_string).collect();
         format!(
